@@ -6,7 +6,4 @@ package com.winteralexander.gdx.ik2d;
  *
  * @author jsalvo
  */
-public enum BoneConnectionPoint {
-	START,
-	END
-}
+public enum BoneConnectionPoint { START, END }
