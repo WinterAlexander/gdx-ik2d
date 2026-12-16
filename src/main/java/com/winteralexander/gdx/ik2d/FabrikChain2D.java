@@ -5,75 +5,73 @@ import com.badlogic.gdx.utils.Array;
 import com.winteralexander.gdx.ik2d.FabrikChain2D.BaseboneConstraintType2D;
 
 /**
- * Class to represent a 2D Inverse Kinematics (IK) chain that can be solved for a given target using the FABRIK algorithm.
+ * Class to represent a 2D Inverse Kinematics (IK) chain that can be solved for a given target using
+ * the FABRIK algorithm.
  *
  * @author Al Lansley
  * @version 1.2 - 19/06/2019
  */
 
-public class FabrikChain2D implements FabrikChain<FabrikBone2D,
-		Vector2,
-		FabrikJoint2D,
-		BaseboneConstraintType2D> {
+public class FabrikChain2D
+		implements FabrikChain<FabrikBone2D, Vector2, FabrikJoint2D, BaseboneConstraintType2D> {
 	/**
 	 * Basebone constraint types.
 	 * <p>
-	 * Basebone constraints constrain the basebone (i.e. the first bone in a chain) and may be of the following types:
-	 * <ul>
-	 * <li>NONE - No constraint.</li>
-	 * <li>GLOBAL_ABSOLUTE - Constrained about a world-space direction.</li>
-	 * <li>LOCAL_RELATIVE - Constrained about the direction of the connected bone.</li>
-	 * <li>LOCAL_ABSOLUTE - Constrained about a direction with relative to the direction of the connected bone.</li>
+	 * Basebone constraints constrain the basebone (i.e. the first bone in a chain) and may be of
+	 * the following types: <ul> <li>NONE - No constraint.</li> <li>GLOBAL_ABSOLUTE - Constrained
+	 * about a world-space direction.</li> <li>LOCAL_RELATIVE - Constrained about the direction of
+	 * the connected bone.</li> <li>LOCAL_ABSOLUTE - Constrained about a direction with relative to
+	 * the direction of the connected bone.</li>
 	 * </ul>
 	 * <p>
 	 * See {@link #setBaseboneConstraintType(BaseboneConstraintType2D)}
 	 */
 	public enum BaseboneConstraintType2D implements BaseboneConstraintType {
-		NONE, GLOBAL_ABSOLUTE, LOCAL_RELATIVE, LOCAL_ABSOLUTE
+		NONE,
+		GLOBAL_ABSOLUTE,
+		LOCAL_RELATIVE,
+		LOCAL_ABSOLUTE
 	}
 
-
 	/**
-	 * The core of a FabrikChain2D is a list of FabrikBone2D objects, where each bone contains a start and end location, and a joint
-	 * that stores any rotational constraints.
+	 * The core of a FabrikChain2D is a list of FabrikBone2D objects, where each bone contains a
+	 * start and end location, and a joint that stores any rotational constraints.
 	 */
 	private final Array<FabrikBone2D> chain = new Array<>();
 
 	/**
-	 * The distance threshold we must meet in order to consider this FabrikChain2D to be successfully solved for distance.
-	 * <p>
-	 * When we solve a chain so that the distance between the end effector and target is less than or equal to the distance
-	 * threshold, then we consider the chain to be successfully solved and will dynamically abort any further attempts to solve the chain.
-	 * <p>
-	 * The minimum valid distance threshold is 0.0f, however a slightly higher value should be used to avoid forcing the IK
-	 * chain solve process to run repeatedly when an <strong>acceptable</strong> (but not necessarily <em>perfect</em>)
-	 * solution is found.
-	 * <p>
-	 * Although this property is the main criteria used to establish whether or not we have solved a given IK chain, it works
-	 * in combination with the {@link #maxIterationAttempts} and {@link #minIterationChange} fields to improve the
-	 * performance of the algorithm in situations where we may not be able to solve a given IK chain. Such situations may arise
-	 * when bones in the chain are highly constrained, or when the target is further away than the length of a chain which has
-	 * a fixed base location.
-	 * <p>
-	 * The default value is 1.0f.
-	 * <p>
-	 * See {@link #setSolveDistanceThreshold(float)}
+	 * The distance threshold we must meet in order to consider this FabrikChain2D to be
+	 * successfully solved for distance. <p> When we solve a chain so that the distance between the
+	 * end effector and target is less than or equal to the distance threshold, then we consider the
+	 * chain to be successfully solved and will dynamically abort any further attempts to solve the
+	 * chain. <p> The minimum valid distance threshold is 0.0f, however a slightly higher value
+	 * should be used to avoid forcing the IK chain solve process to run repeatedly when an
+	 * <strong>acceptable</strong> (but not necessarily <em>perfect</em>) solution is found. <p>
+	 * Although this property is the main criteria used to establish whether or not we have solved a
+	 * given IK chain, it works in combination with the {@link #maxIterationAttempts} and {@link
+	 * #minIterationChange} fields to improve the performance of the algorithm in situations where
+	 * we may not be able to solve a given IK chain. Such situations may arise when bones in the
+	 * chain are highly constrained, or when the target is further away than the length of a chain
+	 * which has a fixed base location. <p> The default value is 1.0f. <p> See {@link
+	 * #setSolveDistanceThreshold(float)}
 	 */
 	private float solveDistanceThreshold = 1.0f;
 
 	/**
-	 * Specifies the maximum number of attempts that will be performed in order to solve this FabrikChain2D.
-	 * <p>
-	 * As FABRIK is an iterative algorithm, after a single solve attempt we may not be within the solve distance threshold for the chain, so must take
-	 * the current chain configuration and perform another solve attempt. With a reasonable value for the solve distance threshold (i.e. the distance which
-	 * we must solve the chain for in order to consider it solved), it is common to be able to solve a given IK chain within a small number of attempts.
-	 * <p>
-	 * However, some IK chains cannot be solved, whether this is due to joint constraints, or (in the case of an IK chain with a fixed base location)
-	 * where the distance between the base location and the target is greater than the length of the chain itself. In these cases, we may abort
-	 * any further attempts to solve the chain after this number of solve attempts. This decreases the execution time of the algorithm, as there
-	 * is no point in repeatedly attempting to solve an IK chain which cannot be solved.
-	 * <p>
-	 * Further, we may find that we are making unacceptably low progress towards solving the chain, then will also abort solving the chain based on the
+	 * Specifies the maximum number of attempts that will be performed in order to solve this
+	 * FabrikChain2D. <p> As FABRIK is an iterative algorithm, after a single solve attempt we may
+	 * not be within the solve distance threshold for the chain, so must take the current chain
+	 * configuration and perform another solve attempt. With a reasonable value for the solve
+	 * distance threshold (i.e. the distance which we must solve the chain for in order to consider
+	 * it solved), it is common to be able to solve a given IK chain within a small number of
+	 * attempts. <p> However, some IK chains cannot be solved, whether this is due to joint
+	 * constraints, or (in the case of an IK chain with a fixed base location) where the distance
+	 * between the base location and the target is greater than the length of the chain itself. In
+	 * these cases, we may abort any further attempts to solve the chain after this number of solve
+	 * attempts. This decreases the execution time of the algorithm, as there is no point in
+	 * repeatedly attempting to solve an IK chain which cannot be solved. <p> Further, we may find
+	 * that we are making unacceptably low progress towards solving the chain, then will also abort
+	 * solving the chain based on the
 	 * {@link #minIterationChange} threshold.
 	 * <p>
 	 * The default value is 15.
@@ -83,57 +81,52 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	private int maxIterationAttempts = 15;
 
 	/**
-	 * Specifies the minimum change in the solve distance which must be made from one solve attempt to the next in order for us to believe it
-	 * worthwhile to continue making attempts to solve the IK chain.
-	 * <p>
-	 * As FABRIK is an iterative algorithm, after a single solve attempt we may not be within the solve distance threshold for the chain, so must take
-	 * the current chain configuration and perform another solve attempt. With a reasonable value for the solve distance threshold (i.e. the distance which
-	 * we must solve the chain for in order to consider it solved), it is common to be able to solve a given IK chain within a small number of attempts.
-	 * <p>
-	 * However, some IK chains cannot be solved, whether this is due to joint constraints, or (in the case of an IK chain with a fixed base location)
-	 * where the distance between the base location and the target is greater than the length of the chain itself. In these cases, we abort attempting
-	 * to solve the chain if we are making very little progress towards solving the chain between solve attempts. This decreases the execution time of
-	 * the algorithm, as there  is no point in repeatedly attempting to solve an IK chain which cannot be solved.
-	 * <p>
-	 * This property must be greater than or equal to zero.
-	 * <p>
-	 * The default value is 0.01f.
-	 * <p>
-	 * See {@link #setMinIterationChange(float)}
+	 * Specifies the minimum change in the solve distance which must be made from one solve attempt
+	 * to the next in order for us to believe it worthwhile to continue making attempts to solve the
+	 * IK chain. <p> As FABRIK is an iterative algorithm, after a single solve attempt we may not be
+	 * within the solve distance threshold for the chain, so must take the current chain
+	 * configuration and perform another solve attempt. With a reasonable value for the solve
+	 * distance threshold (i.e. the distance which we must solve the chain for in order to consider
+	 * it solved), it is common to be able to solve a given IK chain within a small number of
+	 * attempts. <p> However, some IK chains cannot be solved, whether this is due to joint
+	 * constraints, or (in the case of an IK chain with a fixed base location) where the distance
+	 * between the base location and the target is greater than the length of the chain itself. In
+	 * these cases, we abort attempting to solve the chain if we are making very little progress
+	 * towards solving the chain between solve attempts. This decreases the execution time of the
+	 * algorithm, as there  is no point in repeatedly attempting to solve an IK chain which cannot
+	 * be solved. <p> This property must be greater than or equal to zero. <p> The default value is
+	 * 0.01f. <p> See {@link #setMinIterationChange(float)}
 	 */
 	private float minIterationChange = 0.01f;
 
 	/**
 	 * The chainLength is the combined length of all bones in this FabrikChain2D object.
 	 * <p>
-	 * When a FabrikBone2D is added or removed from the chain using the addBone/addConsecutiveBone or removeBone methods, then
-	 * the chainLength is updated to reflect this.
+	 * When a FabrikBone2D is added or removed from the chain using the addBone/addConsecutiveBone
+	 * or removeBone methods, then the chainLength is updated to reflect this.
 	 */
 	private float chainLength;
 
 	/**
 	 * The location of the start joint of the first bone added to the chain.
 	 * <p>
-	 * By default, FabrikChain2D objects are created with a fixed base location, that is, the start joint of the first bone in the chain is
-	 * immovable. As such, the start joint location of the first bone in the chain is stored in this property so that the base of the chain
-	 * can be snapped back to this location during the FABRIK solve process.
-	 * <p>
-	 * Base locations do not <em>have</em> to be fixed - this property can be modified to via the setFixedBaseLocation method.
-	 * <p>
-	 * See {@link #setFixedBaseMode(boolean)}
+	 * By default, FabrikChain2D objects are created with a fixed base location, that is, the start
+	 * joint of the first bone in the chain is immovable. As such, the start joint location of the
+	 * first bone in the chain is stored in this property so that the base of the chain can be
+	 * snapped back to this location during the FABRIK solve process. <p> Base locations do not
+	 * <em>have</em> to be fixed - this property can be modified to via the setFixedBaseLocation
+	 * method. <p> See {@link #setFixedBaseMode(boolean)}
 	 */
 	private final Vector2 baseLocation = new Vector2();
 
 	/**
 	 * mFixedBaseMode	Whether this FabrikChain2D has a fixed (i.e. immovable) base location.
 	 * <p>
-	 * By default, the location of the start joint of the first bone added to the IK chain is considered fixed. This
-	 * 'anchors' the base of the chain in place. Optionally, a user may call the setFixedBaseMode method to disable
-	 * fixing the base bone start location in place.
-	 * <p>
-	 * The default value is true (i.e. the basebone of the chain is fxied in place).
-	 * <p>
-	 * See {@link #setFixedBaseMode(boolean)}
+	 * By default, the location of the start joint of the first bone added to the IK chain is
+	 * considered fixed. This 'anchors' the base of the chain in place. Optionally, a user may call
+	 * the setFixedBaseMode method to disable fixing the base bone start location in place. <p> The
+	 * default value is true (i.e. the basebone of the chain is fxied in place). <p> See {@link
+	 * #setFixedBaseMode(boolean)}
 	 */
 	private boolean fixedBaseMode = true;
 
@@ -156,25 +149,23 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	private BoneConnectionPoint boneConnectionPoint = BoneConnectionPoint.END;
 
 	/**
-	 * The direction around which we should constrain the base bone, as provided to the setBaseboneConstraintUV method.
-	 * <p>
-	 * See {@link #setBaseboneConstraintUV(Vector2)}
+	 * The direction around which we should constrain the base bone, as provided to the
+	 * setBaseboneConstraintUV method. <p> See {@link #setBaseboneConstraintUV(Vector2)}
 	 */
 	private final Vector2 baseboneConstraintUV = new Vector2();
 
 	/**
-	 * The (internally used) constraint unit vector when this chain is connected to another chain in either
-	 * LOCAL_ABSOLUTE or LOCAL_RELATIVE modes.
-	 * <p>
-	 * This property cannot be accessed by users and is updated in the FabrikStructure2D.solveForTarget() method.
+	 * The (internally used) constraint unit vector when this chain is connected to another chain in
+	 * either LOCAL_ABSOLUTE or LOCAL_RELATIVE modes. <p> This property cannot be accessed by users
+	 * and is updated in the FabrikStructure2D.solveForTarget() method.
 	 */
 	private final Vector2 baseboneRelativeConstraintUV = new Vector2();
 
 	/**
 	 * mLastTargetLocation	The last target location for the end effector of this IK chain.
 	 * <p>
-	 * The last target location is used during the solve attempt and is specified as a property of the chain to avoid
-	 * memory allocation at runtime.
+	 * The last target location is used during the solve attempt and is specified as a property of
+	 * the chain to avoid memory allocation at runtime.
 	 */
 	private final Vector2 lastTargetLocation = new Vector2(Float.MAX_VALUE, Float.MAX_VALUE);
 
@@ -188,29 +179,24 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * mEmbeddedTarget	An embedded target location which can be used to solve this chain.
 	 * <p>
-	 * Embedded target locations allow structures to be solved for multiple targets (one per chain in the structure)
-	 * rather than all chains being solved for the same target. To use embedded targets, the mUseEmbeddedTargets flag
-	 * must be true (which is not the default) - this flag can be set via a call to setEmbeddedTarget(true).
-	 * <p>
-	 * See {@link #setEmbeddedTargetMode(boolean)}
+	 * Embedded target locations allow structures to be solved for multiple targets (one per chain
+	 * in the structure) rather than all chains being solved for the same target. To use embedded
+	 * targets, the mUseEmbeddedTargets flag must be true (which is not the default) - this flag can
+	 * be set via a call to setEmbeddedTarget(true). <p> See {@link #setEmbeddedTargetMode(boolean)}
 	 */
 	private final Vector2 embeddedTarget = new Vector2();
 
 	/**
-	 * mUseEmbeddedTarget	Whether or not to use the mEmbeddedTarget location when solving this chain.
-	 * <p>
-	 * This flag may be toggled by calling the setEmbeddedTargetMode(boolean) method on the chain.
-	 * <p>
-	 * The default value is false.
-	 * <p>
-	 * See {@link #setEmbeddedTargetMode(boolean)}
+	 * mUseEmbeddedTarget	Whether or not to use the mEmbeddedTarget location when solving this
+	 * chain. <p> This flag may be toggled by calling the setEmbeddedTargetMode(boolean) method on
+	 * the chain. <p> The default value is false. <p> See {@link #setEmbeddedTargetMode(boolean)}
 	 */
 	private boolean useEmbeddedTarget = false;
 
 	/**
-	 * mCurrentSolveDistance	The current distance between the end effector and the target location for this IK chain.
-	 * <p>
-	 * The current solve distance is updated when an attempt is made to solve IK chain as triggered by a call to the
+	 * mCurrentSolveDistance	The current distance between the end effector and the target
+	 * location for this IK chain. <p> The current solve distance is updated when an attempt is made
+	 * to solve IK chain as triggered by a call to the
 	 * {@link #solveForTarget(Vector2)} or (@link #solveForTarget(float, float) methods.
 	 */
 	private float currentSolveDistance = Float.MAX_VALUE;
@@ -225,11 +211,9 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	private int connectedChainNumber = -1;
 
 	/**
-	 * The zero-indexed number of the bone that this chain is connected to, if it's connected to another chain at all.
-	 * <p>
-	 * If the value is -1 then it's not connected to another bone in another chain.
-	 * <p>
-	 * The default value is -1.
+	 * The zero-indexed number of the bone that this chain is connected to, if it's connected to
+	 * another chain at all. <p> If the value is -1 then it's not connected to another bone in
+	 * another chain. <p> The default value is -1.
 	 */
 	private int connectedBoneNumber = -1;
 
@@ -304,43 +288,54 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * Add a constrained bone to the end of this IK chain.
 	 * <p>
-	 * The constraint angles are relative to the coordinate system of the previous bone in the chain.
-	 * <p>
-	 * This method can only be used when the IK chain contains a base bone, as without it we do not
-	 * have a start location for this bone (i.e. the end location of the previous bone).
+	 * The constraint angles are relative to the coordinate system of the previous bone in the
+	 * chain. <p> This method can only be used when the IK chain contains a base bone, as without it
+	 * we do not have a start location for this bone (i.e. the end location of the previous bone).
 	 * <p>
 	 * If this method is called on a chain which does not contain a base bone
 	 * then a {@link RuntimeException} is thrown.
 	 * <p>
-	 * Specifying a direction unit vector of zero will result in an IllegalArgumentException being thrown.
+	 * Specifying a direction unit vector of zero will result in an IllegalArgumentException being
+	 * thrown.
 	 *
 	 * @param directionUV       The initial direction of the new bone
 	 * @param length            The length of the new bone
 	 * @param clockwiseDegs     The clockwise constraint angle in degrees.
 	 * @param anticlockwiseDegs The anti-clockwise constraint angle in degrees.
 	 */
-	public void addConsecutiveConstrainedBone(Vector2 directionUV, float length, float clockwiseDegs, float anticlockwiseDegs) {
-		// Validate the direction unit vector - throws an IllegalArgumentException if it has a magnitude of zero
-		// Ensure that the magnitude of this direction unit vector is greater than zero
+	public void addConsecutiveConstrainedBone(Vector2 directionUV,
+			float length,
+			float clockwiseDegs,
+			float anticlockwiseDegs) {
+		// Validate the direction unit vector - throws an IllegalArgumentException if it has a
+		// magnitude of zero Ensure that the magnitude of this direction unit vector is greater than
+		// zero
 		if(directionUV.len2() <= 0.0f) {
 			throw new IllegalArgumentException("Vec2f direction unit vector cannot be zero.");
 		}
 
-		// Validate the length of the bone - throws an IllegalArgumentException if it is not a positive value
-		// Ensure that the magnitude of this direction unit vector is not zero
+		// Validate the length of the bone - throws an IllegalArgumentException if it is not a
+		// positive value Ensure that the magnitude of this direction unit vector is not zero
 		if(length < 0.0f)
 			throw new IllegalArgumentException("Length must be a greater than or equal to zero.");
 
 		// If we have at least one bone already in the chain...
 		if(!this.chain.isEmpty()) {
-			// Get the end location of the last bone, which will be used as the start location of the new bone
+			// Get the end location of the last bone, which will be used as the start location of
+			// the new bone
 			Vector2 prevBoneEnd = chain.get(this.chain.size - 1).getEndLocation();
 
 			// Add a bone to the end of this IK chain
-			addBone(new FabrikBone2D(prevBoneEnd, directionUV.nor(), length, clockwiseDegs, anticlockwiseDegs));
+			addBone(new FabrikBone2D(prevBoneEnd,
+					directionUV.nor(),
+					length,
+					clockwiseDegs,
+					anticlockwiseDegs));
 		} else {
-			// Attempting to add a relative bone when there is no base bone for it to be relative to?
-			throw new RuntimeException("You cannot add the base bone to a chain using this method as it does not provide a start location.");
+			// Attempting to add a relative bone when there is no base bone for it to be relative
+			// to?
+			throw new RuntimeException("You cannot add the base bone to a chain using this method "
+					+ "as it does not provide a start location.");
 		}
 	}
 
@@ -353,7 +348,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * If this method is called on a chain which does not contain a base bone
 	 * then a {@link RuntimeException} is thrown.
 	 * <p>
-	 * Specifying a direction unit vector of zero will result in an IllegalArgumentException being thrown.
+	 * Specifying a direction unit vector of zero will result in an IllegalArgumentException being
+	 * thrown.
 	 *
 	 * @param directionUV The initial direction of the new bone
 	 * @param length      The length of the new bone
@@ -372,20 +368,23 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * If this method is called on a chain which does not contain a base bone
 	 * then a {@link RuntimeException} is thrown.
 	 * <p>
-	 * Specifying a direction unit vector of zero will result in an IllegalArgumentException being thrown.
+	 * Specifying a direction unit vector of zero will result in an IllegalArgumentException being
+	 * thrown.
 	 *
 	 * @param bone The bone to add to the end of this chain.
 	 */
 	@Override
 	public void addConsecutiveBone(FabrikBone2D bone) {
-		// Validate the direction unit vector - throws an IllegalArgumentException if it has a magnitude of zero
+		// Validate the direction unit vector - throws an IllegalArgumentException if it has a
+		// magnitude of zero
 		Vector2 dir = bone.getDirectionUV();
 		// Ensure that the magnitude of this direction unit vector is greater than zero
 		if(dir.len2() <= 0.0f) {
 			throw new IllegalArgumentException("Vec2f direction unit vector cannot be zero.");
 		}
 
-		// Validate the length of the bone - throws an IllegalArgumentException if it is not a positive value
+		// Validate the length of the bone - throws an IllegalArgumentException if it is not a
+		// positive value
 		float len = bone.length();
 		// Ensure that the magnitude of this direction unit vector is not zero
 		if(len < 0.0f) {
@@ -394,7 +393,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 
 		// If we have at least one bone already in the chain...
 		if(!this.chain.isEmpty()) {
-			// Get the end location of the last bone, which will be used as the start location of the new bone
+			// Get the end location of the last bone, which will be used as the start location of
+			// the new bone
 			Vector2 prevBoneEnd = chain.get(this.chain.size - 1).getEndLocation();
 
 			bone.setStartLocation(prevBoneEnd);
@@ -402,8 +402,10 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 
 			// Add a bone to the end of this IK chain
 			addBone(bone);
-		} else {// Attempting to add a relative bone when there is no base bone for it to be relative to?
-			throw new RuntimeException("You cannot add the base bone to a chain using this method as it does not provide a start location.");
+		} else { // Attempting to add a relative bone when there is no base bone for it to be
+				 // relative to?
+			throw new RuntimeException("You cannot add the base bone to a chain using this method "
+					+ "as it does not provide a start location.");
 		}
 	}
 
@@ -430,9 +432,9 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * Return
 	 * <p>
-	 * Regardless of how many bones are contained in the chain, the base location is always the start location of the first bone in the chain.
-	 * <p>
-	 * If there are no bones in the chain when this method is called then a RuntimeException is thrown.
+	 * Regardless of how many bones are contained in the chain, the base location is always the
+	 * start location of the first bone in the chain. <p> If there are no bones in the chain when
+	 * this method is called then a RuntimeException is thrown.
 	 *
 	 * @return The base location of this FabrikChain2D.
 	 */
@@ -441,7 +443,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 		if(!this.chain.isEmpty()) {
 			return chain.get(0).getStartLocation();
 		} else {
-			throw new RuntimeException("Cannot get base location as there are zero bones in the chain.");
+			throw new RuntimeException(
+					"Cannot get base location as there are zero bones in the chain.");
 		}
 	}
 
@@ -482,8 +485,9 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * Return the current length of this IK chain.
 	 * <p>
-	 * This method does not dynamically re-calculate the length of the chain - it merely returns the previously
-	 * calculated chain length, which gets updated each time a bone is added to the chain.
+	 * This method does not dynamically re-calculate the length of the chain - it merely returns the
+	 * previously calculated chain length, which gets updated each time a bone is added to the
+	 * chain.
 	 *
 	 * @return The length of this IK chain as stored in the mChainLength property.
 	 */
@@ -503,7 +507,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	}
 
 	/**
-	 * Return the number of the chain in the structure containing this FabrikChain2D that this chain is connected to.
+	 * Return the number of the chain in the structure containing this FabrikChain2D that this chain
+	 * is connected to.
 	 *
 	 * @return The connected chain number as stored in the mConnectedChainNumber property.
 	 */
@@ -518,7 +523,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * Regardless of how many bones are contained in the chain, the end effector is always
 	 * the end location of the final bone in the chain.
 	 * <p>
-	 * If there are no bones in the chain when this method is called then a RuntimeException is thrown.
+	 * If there are no bones in the chain when this method is called then a RuntimeException is
+	 * thrown.
 	 *
 	 * @return Vec2f
 	 */
@@ -527,7 +533,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 		if(!this.chain.isEmpty()) {
 			return chain.get(this.chain.size - 1).getEndLocation();
 		} else {
-			throw new RuntimeException("Cannot get effector location as there are zero bones in the chain.");
+			throw new RuntimeException(
+					"Cannot get effector location as there are zero bones in the chain.");
 		}
 	}
 
@@ -580,11 +587,10 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * Remove a bone from this IK chain.
 	 * <p>
-	 * Bone numbers start at 0, so if there were 3 bones in a chain they would be at locations 0, 1 and 2.
-	 * <p>
-	 * This chain's {@link #chainLength} property is updated to take into account the new chain length.
-	 * <p>
-	 * If this chain does not contain a bone at the specified location then an IllegalArgumentException is thrown.
+	 * Bone numbers start at 0, so if there were 3 bones in a chain they would be at locations 0, 1
+	 * and 2. <p> This chain's {@link #chainLength} property is updated to take into account the new
+	 * chain length. <p> If this chain does not contain a bone at the specified location then an
+	 * IllegalArgumentException is thrown.
 	 *
 	 * @param boneNumber The zero-indexed bone to remove from this IK chain.
 	 * @see #chainLength
@@ -598,7 +604,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 			chain.removeIndex(boneNumber);
 			updateChainLength();
 		} else {
-			throw new IllegalArgumentException("Bone " + boneNumber + " does not exist in this chain.");
+			throw new IllegalArgumentException("Bone " + boneNumber
+					+ " does not exist in this chain.");
 		}
 	}
 
@@ -614,8 +621,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * Set the constraint unit vector for the basebone of this chain..
 	 * <p>
-	 * The bone will be constrained about the clockwise and anticlockwise constraint angles with regard to this
-	 * direction methods on the FabrikBone2D to be constrained.
+	 * The bone will be constrained about the clockwise and anticlockwise constraint angles with
+	 * regard to this direction methods on the FabrikBone2D to be constrained.
 	 *
 	 * @param constraintUV The direction unit vector to constrain the base bone to.
 	 * @see #setBaseboneConstraintType(BaseboneConstraintType2D)
@@ -645,8 +652,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * Set the bone connection point of this chain.
 	 * <p>
-	 * When this chain is connected to another chain, it may either connect to the bone in the other chain at
-	 * the start (BoneConnectionPoint.START) or end (BoneConnectionPoint.END) of the bone.
+	 * When this chain is connected to another chain, it may either connect to the bone in the other
+	 * chain at the start (BoneConnectionPoint.START) or end (BoneConnectionPoint.END) of the bone.
 	 * <p>
 	 * This property is held per-chain rather than per-bone for efficiency.
 	 *
@@ -669,7 +676,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	}
 
 	/**
-	 * Set which number bone this chain is connected to in another chain in a FabrikStructure2D object.
+	 * Set which number bone this chain is connected to in another chain in a FabrikStructure2D
+	 * object.
 	 *
 	 * @param boneNumber The number of the bone this chain is connected to.
 	 */
@@ -689,14 +697,12 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	/**
 	 * Set the fixed base bone mode for this chain.
 	 * <p>
-	 * If the base bone is 'fixed' in place, then its start location cannot move unless it is attached
-	 * to another chain (which moves). The bone is still allowed to rotate, with or without constraints.
-	 * <p>
-	 * Specifying a non-fixed base location while this chain is connected to another chain will result in a
-	 * RuntimeException being thrown.
-	 * <p>
-	 * Fixing the base bone's start location in place and constraining to a global absolute direction are
-	 * mutually exclusive. Disabling fixed base mode while the chain's constraint type is
+	 * If the base bone is 'fixed' in place, then its start location cannot move unless it is
+	 * attached to another chain (which moves). The bone is still allowed to rotate, with or without
+	 * constraints. <p> Specifying a non-fixed base location while this chain is connected to
+	 * another chain will result in a RuntimeException being thrown. <p> Fixing the base bone's
+	 * start location in place and constraining to a global absolute direction are mutually
+	 * exclusive. Disabling fixed base mode while the chain's constraint type is
 	 * BaseBoneConstraintType2D.GLOBAL_ABSOLUTE will result in a RuntimeException being thrown.
 	 *
 	 * @param value Whether or not to fix the base bone start location in place.
@@ -704,13 +710,16 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	@Override
 	public void setFixedBaseMode(boolean value) {
 		if(!value && connectedChainNumber != -1) {
-			throw new RuntimeException("This chain is connected to another chain so must remain in fixed base mode.");
+			throw new RuntimeException(
+					"This chain is connected to another chain so must remain in fixed base mode.");
 		}
 
-		// We cannot have a freely moving base location AND constrain the base bone - so if we have both
-		// enabled then we disable the base bone angle constraint here.
+		// We cannot have a freely moving base location AND constrain the base bone - so if we have
+		// both enabled then we disable the base bone angle constraint here.
 		if(baseboneConstraintType == BaseboneConstraintType2D.GLOBAL_ABSOLUTE && !value) {
-			throw new RuntimeException("Cannot set a non-fixed base mode when the chain's constraint type is BaseBoneConstraintType2D.GLOBAL_ABSOLUTE.");
+			throw new RuntimeException(
+					"Cannot set a non-fixed base mode when the chain's constraint type is "
+					+ "BaseBoneConstraintType2D.GLOBAL_ABSOLUTE.");
 		}
 
 		// Above conditions met? Set the fixedBaseMode
@@ -724,7 +733,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * a given IK chain for an acceptable distance threshold. If we reach this
 	 * iteration limit then we stop attempting to solve the IK chain.
 	 * <p>
-	 * Specifying a maxIterations value of less than 1 will result in an IllegalArgumentException is thrown.
+	 * Specifying a maxIterations value of less than 1 will result in an IllegalArgumentException is
+	 * thrown.
 	 *
 	 * @param maxIterations The maximum number of attempts that will be made to solve this IK chain.
 	 */
@@ -732,7 +742,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	public void setMaxIterationAttempts(int maxIterations) {
 		// Ensure we have a valid maximum number of iteration attempts
 		if(maxIterations < 1) {
-			throw new IllegalArgumentException("The maximum number of attempts to solve this IK chain must be at least 1.");
+			throw new IllegalArgumentException(
+					"The maximum number of attempts to solve this IK chain must be at least 1.");
 		}
 
 		// All good? Set the new maximum iteration attempts property
@@ -740,20 +751,21 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	}
 
 	/**
-	 * Set the minimum iteration change before we dynamically abort any further attempts to solve this IK chain.
-	 * <p>
-	 * If the current solve distance changes by less than this amount between solve attempt then we consider the
-	 * solve process to have stalled and dynamically abort any further attempts to solve the chain to minimise CPU usage.
-	 * <p>
-	 * If a minIterationChange value of less than zero is provided then an IllegalArgumentException is thrown.
+	 * Set the minimum iteration change before we dynamically abort any further attempts to solve
+	 * this IK chain. <p> If the current solve distance changes by less than this amount between
+	 * solve attempt then we consider the solve process to have stalled and dynamically abort any
+	 * further attempts to solve the chain to minimise CPU usage. <p> If a minIterationChange value
+	 * of less than zero is provided then an IllegalArgumentException is thrown.
 	 *
-	 * @param minIterationChange The minimum change in solve distance from one iteration to the next.
+	 * @param minIterationChange The minimum change in solve distance from one iteration to the
+	 *         next.
 	 */
 	@Override
 	public void setMinIterationChange(float minIterationChange) {
 		// Ensure we have a valid maximum number of iteration attempts
 		if(minIterationChange < 0.0f) {
-			throw new IllegalArgumentException("The minimum iteration change value must be more than or equal to zero.");
+			throw new IllegalArgumentException(
+					"The minimum iteration change value must be more than or equal to zero.");
 		}
 
 		// All good? Set the new minimum iteration change distance
@@ -765,13 +777,15 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * <p>
 	 * If a solve distance of less than zero is provided then an IllegalArgumentException is thrown.
 	 *
-	 * @param solveDistance The distance between the end effector of this IK chain and target within which we will accept the solution.
+	 * @param solveDistance The distance between the end effector of this IK chain and target within
+	 *         which we will accept the solution.
 	 */
 	@Override
 	public void setSolveDistanceThreshold(float solveDistance) {
 		// Ensure we have a valid solve distance
 		if(solveDistance < 0.0f) {
-			throw new IllegalArgumentException("The solve distance threshold must be greater than or equal to zero.");
+			throw new IllegalArgumentException(
+					"The solve distance threshold must be greater than or equal to zero.");
 		}
 
 		// All good? Set the new solve distance threshold
@@ -782,20 +796,21 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * Solve the Inverse Kinematics (IK) problem using the FABRIK algorithm in two dimensions.
 	 * <p>
 	 * The FABRIK algorithm itself can be found in the following paper:
-	 * Aristidou, A., & Lasenby, J. (2011). FABRIK: a fast, iterative solver for the inverse kinematics problem. Graphical Models, 73(5), 243-260.
-	 * <p>
-	 * The end result of running this method is that the IK chain configuration is updated (i.e. joint locations for
-	 * each bone in the chain are modified in order to solve the chain for the provided target location).
-	 * <p>
+	 * Aristidou, A., & Lasenby, J. (2011). FABRIK: a fast, iterative solver for the inverse
+	 * kinematics problem. Graphical Models, 73(5), 243-260. <p> The end result of running this
+	 * method is that the IK chain configuration is updated (i.e. joint locations for each bone in
+	 * the chain are modified in order to solve the chain for the provided target location). <p>
 	 *
 	 * @param targetX The target location x position to solve the IK chain for.
 	 * @param targetY The target location y position to solve the IK chain for.
-	 * @return float    The distance between the end effector and the given target location after attempting to solve the IK chain.
+	 * @return float    The distance between the end effector and the given target location after
+	 *         attempting to solve the IK chain.
 	 */
 	private float solveIK(float targetX, float targetY) {
 		// ---------- Step 1 of 2 - Forward pass from end-effector to base -----------
 
-		// Loop over all bones in the chain, from the end effector (numBones-1) back to the base bone (0)		
+		// Loop over all bones in the chain, from the end effector (numBones-1) back to the base
+		// bone (0)
 		for(int loop = this.chain.size - 1; loop >= 0; --loop) {
 			// Get this bone
 			FabrikBone2D bone = chain.get(loop);
@@ -810,11 +825,14 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 				tmpDir.set(bone.getDirectionUV()).scl(-1f);
 
 				// Constrain the angle between the outer bone and this bone.
-				// Note: On the forward pass we constrain to the limits imposed by joint of the outer bone.
+				// Note: On the forward pass we constrain to the limits imposed by joint of the
+				// outer bone.
 				float clockwiseConstraintDegs = outerBone.getJoint().getClockwiseConstraintDegs();
-				float antiClockwiseConstraintDegs = outerBone.getJoint().getAnticlockwiseConstraintDegs();
+				float antiClockwiseConstraintDegs = outerBone.getJoint()
+						.getAnticlockwiseConstraintDegs();
 
-				if(chain.get(loop).getJointConstraintCoordinateSystem() == FabrikJoint2D.ConstraintCoordinateSystem.LOCAL)
+				if(chain.get(loop).getJointConstraintCoordinateSystem()
+						== FabrikJoint2D.ConstraintCoordinateSystem.LOCAL)
 					tmpOuterDir.set(outerBone.getDirectionUV()).scl(-1f);
 				else
 					tmpOuterDir.set(bone.getGlobalConstraintUV()).scl(-1f);
@@ -829,19 +847,23 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 				// Snap the end effector's end location to the target
 				bone.getEndLocation().set(targetX, targetY);
 
-				// Get the UV between the target / end-location (which are now the same) and the start location of this bone
+				// Get the UV between the target / end-location (which are now the same) and the
+				// start location of this bone
 				tmpDir.set(bone.getDirectionUV()).scl(-1.0f);
 
 				if(loop > 0) {
 					// The end-effector bone is NOT the basebone as well
 
 					// Constrain the angle between the this bone and the inner bone
-					// Note: On the forward pass we constrain to the limits imposed by the first joint of the inner bone.
+					// Note: On the forward pass we constrain to the limits imposed by the first
+					// joint of the inner bone.
 					float clockwiseConstraintDegs = bone.getJoint().getClockwiseConstraintDegs();
-					float antiClockwiseConstraintDegs = bone.getJoint().getAnticlockwiseConstraintDegs();
+					float antiClockwiseConstraintDegs = bone.getJoint()
+							.getAnticlockwiseConstraintDegs();
 
 					// If this bone is locally constrained...
-					if(bone.getJoint().getConstraintCoordinateSystem() == FabrikJoint2D.ConstraintCoordinateSystem.LOCAL) {
+					if(bone.getJoint().getConstraintCoordinateSystem()
+							== FabrikJoint2D.ConstraintCoordinateSystem.LOCAL) {
 						// Get the outer-to-inner unit vector of the bone further in
 						tmpInnerDir.set(chain.get(loop - 1).getDirectionUV()).scl(-1.0f);
 					} else {
@@ -855,10 +877,13 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 							antiClockwiseConstraintDegs,
 							tmpConstrainedUV);
 				} else {
-					// There is only one bone in the chain, and the bone is both the basebone and the end-effector bone.
+					// There is only one bone in the chain, and the bone is both the basebone and
+					// the end-effector bone.
 
-					// Don't constraint (nothing to constraint against) if constraint is in local coordinate system
-					if(bone.getJointConstraintCoordinateSystem() == FabrikJoint2D.ConstraintCoordinateSystem.LOCAL) {
+					// Don't constraint (nothing to constraint against) if constraint is in local
+					// coordinate system
+					if(bone.getJointConstraintCoordinateSystem()
+							== FabrikJoint2D.ConstraintCoordinateSystem.LOCAL) {
 						tmpConstrainedUV.set(tmpDir);
 					} else {
 						// Can constrain if constraining against global coordinate system
@@ -872,15 +897,13 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 				}
 			}
 
-
 			// EITHER
-			// At this stage we have a outer-to-inner unit vector for this bone which is within our constraints,
-			// so we can set the new inner joint location to be the end joint location of this bone plus the
-			// outer-to-inner direction unit vector multiplied by the length of the bone.
-			// OR
-			// Calculate the new start joint location as the end joint location plus the outer-to-inner direction UV
-			// multiplied by the length of the bone.
-			// Set the new start joint location for this bone to be new start location...
+			// At this stage we have a outer-to-inner unit vector for this bone which is within our
+			// constraints, so we can set the new inner joint location to be the end joint location
+			// of this bone plus the outer-to-inner direction unit vector multiplied by the length
+			// of the bone. OR Calculate the new start joint location as the end joint location plus
+			// the outer-to-inner direction UV multiplied by the length of the bone. Set the new
+			// start joint location for this bone to be new start location...
 			bone.getStartLocation().set(bone.getEndLocation()).mulAdd(tmpConstrainedUV, boneLength);
 
 			// EITHER
@@ -888,7 +911,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 			// the previous bone in the chain (i.e. the bone closer to the base) to be the new
 			// start joint location of this bone also.
 			// OR
-			// ...and set the end joint location of the bone further in to also be at the new start location.
+			// ...and set the end joint location of the bone further in to also be at the new start
+			// location.
 			if(loop > 0) {
 				chain.get(loop - 1).setEndLocation(bone.getStartLocation());
 			}
@@ -908,11 +932,14 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 				FabrikBone2D previousBone = chain.get(loop - 1);
 
 				// Constrain the angle between this bone and the inner bone.
-				// Note: On the backward pass we constrain to the limits imposed by the first joint of this bone.
+				// Note: On the backward pass we constrain to the limits imposed by the first joint
+				// of this bone.
 				float clockwiseConstraintDegs = bone.getJoint().getClockwiseConstraintDegs();
-				float antiClockwiseConstraintDegs = bone.getJoint().getAnticlockwiseConstraintDegs();
+				float antiClockwiseConstraintDegs = bone.getJoint()
+						.getAnticlockwiseConstraintDegs();
 
-				if(bone.getJointConstraintCoordinateSystem() == FabrikJoint2D.ConstraintCoordinateSystem.LOCAL) {
+				if(bone.getJointConstraintCoordinateSystem()
+						== FabrikJoint2D.ConstraintCoordinateSystem.LOCAL) {
 					VectorUtil.getConstrainedUV(bone.getDirectionUV(),
 							previousBone.getDirectionUV(),
 							clockwiseConstraintDegs,
@@ -926,10 +953,13 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 							tmpConstrainedUV);
 				}
 
-				// At this stage we have an inner-to-outer unit vector for this bone which is within our constraints,
-				// so we can set the new end location to be the start location of this bone plus the constrained
-				// inner-to-outer direction unit vector multiplied by the length of this bone.
-				bone.getEndLocation().set(bone.getStartLocation()).mulAdd(tmpConstrainedUV, boneLength);
+				// At this stage we have an inner-to-outer unit vector for this bone which is within
+				// our constraints, so we can set the new end location to be the start location of
+				// this bone plus the constrained inner-to-outer direction unit vector multiplied by
+				// the length of this bone.
+				bone.getEndLocation()
+						.set(bone.getStartLocation())
+						.mulAdd(tmpConstrainedUV, boneLength);
 
 				// If we are not working on the end bone, then we set the start joint location of
 				// the next bone in the chain (i.e. the bone closer to the end effector) to be the
@@ -938,44 +968,52 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 					chain.get(loop + 1).setStartLocation(bone.getEndLocation());
 				}
 			} else { // If we ARE working on the base bone...
-				// If the base location is fixed then snap the start location of the base bone back to the fixed base
+				// If the base location is fixed then snap the start location of the base bone back
+				// to the fixed base
 				if(fixedBaseMode) {
 					bone.setStartLocation(baseLocation);
 				} else { // If the base location is not fixed...
-					// ...then set the new base bone start location to be its the end location minus the
-					// bone direction multiplied by the length of the bone (i.e. projected backwards).
-					//float boneZeroLength = mChain.get(0).length();
+					// ...then set the new base bone start location to be its the end location minus
+					// the bone direction multiplied by the length of the bone (i.e. projected
+					// backwards).
+					// float boneZeroLength = mChain.get(0).length();
 					Vector2 boneZeroUV = bone.getDirectionUV();
 					Vector2 boneZeroEndLocation = bone.getEndLocation();
-					bone.getStartLocation().set(boneZeroEndLocation).mulAdd(boneZeroUV, -boneLength);
+					bone.getStartLocation()
+							.set(boneZeroEndLocation)
+							.mulAdd(boneZeroUV, -boneLength);
 				}
 
 				// If the base bone is unconstrained then process it as usual...
 				if(baseboneConstraintType == BaseboneConstraintType2D.NONE) {
 
-					// Calculate the new end location as the start location plus the direction times the length of the bone
-					// Set the new end joint location
+					// Calculate the new end location as the start location plus the direction times
+					// the length of the bone Set the new end joint location
 					Vector2 boneUV = bone.getDirectionUV();
 					bone.getEndLocation().set(bone.getStartLocation()).mulAdd(boneUV, boneLength);
 
-					// Also, set the start location of the next bone to be the end location of this bone
+					// Also, set the start location of the next bone to be the end location of this
+					// bone
 					if(chain.size > 1) {
 						chain.get(1).setStartLocation(bone.getEndLocation());
 					}
 				} else {
 					// ...otherwise we must constrain it to the basebone constraint unit vector
 
-					// Note: The mBaseBoneConstraintUV is either fixed, or it may be dynamically updated from
-					// a FabrikStructure2D if this chain is connected to another chain.
+					// Note: The mBaseBoneConstraintUV is either fixed, or it may be dynamically
+					// updated from a FabrikStructure2D if this chain is connected to another chain.
 
 					// Get the inner-to-outer direction of this bone
 
-					// Get the constrained direction unit vector between the base bone and the base bone constraint unit vector
-					// Note: On the backward pass we constrain to the limits imposed by the first joint of this bone.
+					// Get the constrained direction unit vector between the base bone and the base
+					// bone constraint unit vector Note: On the backward pass we constrain to the
+					// limits imposed by the first joint of this bone.
 					float clockwiseConstraintDegs = bone.getJoint().getClockwiseConstraintDegs();
-					float antiClockwiseConstraintDegs = bone.getJoint().getAnticlockwiseConstraintDegs();
+					float antiClockwiseConstraintDegs = bone.getJoint()
+							.getAnticlockwiseConstraintDegs();
 
-					// LOCAL_ABSOLUTE? (i.e. local-space directional constraint) - then we must constraint about the relative basebone constraint UV...
+					// LOCAL_ABSOLUTE? (i.e. local-space directional constraint) - then we must
+					// constraint about the relative basebone constraint UV...
 					if(baseboneConstraintType == BaseboneConstraintType2D.LOCAL_ABSOLUTE) {
 						VectorUtil.getConstrainedUV(bone.getDirectionUV(),
 								baseboneRelativeConstraintUV,
@@ -992,20 +1030,23 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 								tmpConstrainedUV);
 					}
 
-					// At this stage we have an inner-to-outer unit vector for this bone which is within our constraints,
-					// so we can set the new end location to be the start location of this bone plus the constrained
-					// inner-to-outer direction unit vector multiplied by the length of the bone.
-					// Set the new end joint location for this bone
-					bone.getEndLocation().set(bone.getStartLocation()).mulAdd(tmpConstrainedUV, boneLength);
+					// At this stage we have an inner-to-outer unit vector for this bone which is
+					// within our constraints, so we can set the new end location to be the start
+					// location of this bone plus the constrained inner-to-outer direction unit
+					// vector multiplied by the length of the bone. Set the new end joint location
+					// for this bone
+					bone.getEndLocation()
+							.set(bone.getStartLocation())
+							.mulAdd(tmpConstrainedUV, boneLength);
 
-					// If we are not working on the end bone, then we set the start joint location of
-					// the next bone in the chain (i.e. the bone closer to the end effector) to be the
-					// new end joint location of this bone.
+					// If we are not working on the end bone, then we set the start joint location
+					// of the next bone in the chain (i.e. the bone closer to the end effector) to
+					// be the new end joint location of this bone.
 					if(chain.size > 1) {
 						chain.get(1).setStartLocation(chain.get(loop).getEndLocation());
 					}
 
-				} // End of basebone constraint enforcement section			
+				} // End of basebone constraint enforcement section
 
 			} // End of base bone handling section
 
@@ -1056,14 +1097,14 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	// ---------- Private Methods ----------
 
 	/**
-	 * Clone and return the IK Chain of this FabrikChain2D, that is, the Vector of FabrikBone2D objects.
-	 * <p>
-	 * This does not clone the entire FabrikChain2D object, only its IK chain.
+	 * Clone and return the IK Chain of this FabrikChain2D, that is, the Vector of FabrikBone2D
+	 * objects. <p> This does not clone the entire FabrikChain2D object, only its IK chain.
 	 */
 	private void cloneChainVector(Array<FabrikBone2D> out) {
 
 		if(out.size != chain.size)
-			throw new IllegalArgumentException("Provided out array must contain same number of bone as chain");
+			throw new IllegalArgumentException(
+					"Provided out array must contain same number of bone as chain");
 
 		int i = 0;
 		for(FabrikBone2D fabrikBone2D : chain)
@@ -1080,7 +1121,7 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * length is accurate. As the typical usage of a FabrikChain2D is to add a number
 	 * of bones once (during setup) and then use them, this should not have any
 	 * performance implication on the typical execution cycle of a FabrikChain2D object,
-	 * as this method will not be called in any method which executes regularly. 
+	 * as this method will not be called in any method which executes regularly.
 	 */
 	@Override
 	public void updateChainLength() {
@@ -1089,7 +1130,6 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 			chainLength += aBone.length();
 		}
 	}
-
 
 	/**
 	 * Update the embedded target for this chain.
@@ -1105,7 +1145,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 		if(useEmbeddedTarget) {
 			embeddedTarget.set(newEmbeddedTarget);
 		} else {
-			throw new RuntimeException("This chain does not have embedded targets enabled - enable with setEmbeddedTargetMode(true).");
+			throw new RuntimeException("This chain does not have embedded targets enabled - enable "
+					+ "with setEmbeddedTargetMode(true).");
 		}
 	}
 
@@ -1124,7 +1165,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 		if(useEmbeddedTarget) {
 			embeddedTarget.set(x, y);
 		} else {
-			throw new RuntimeException("This chain does not have embedded targets enabled - enable with setEmbeddedTargetMode(true).");
+			throw new RuntimeException("This chain does not have embedded targets enabled - enable "
+					+ "with setEmbeddedTargetMode(true).");
 		}
 	}
 
@@ -1133,14 +1175,16 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * <p>
 	 * The embedded target location can be updated by calling updateEmbeddedTarget(Vec2f).
 	 *
-	 * @return The distance between the end effector and the chain's embedded target location for our best solution.
+	 * @return The distance between the end effector and the chain's embedded target location for
+	 *         our best solution.
 	 */
 	@Override
 	public float solveForEmbeddedTarget() {
 		if(useEmbeddedTarget) {
 			return solveForTarget(embeddedTarget);
 		} else {
-			throw new RuntimeException("This chain does not have embedded targets enabled - enable with setEmbeddedTargetMode(true).");
+			throw new RuntimeException("This chain does not have embedded targets enabled - enable "
+					+ "with setEmbeddedTargetMode(true).");
 		}
 	}
 
@@ -1156,8 +1200,9 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * <li>We grind to a halt (i.e. low iteration change compared to previous solution).</li>
 	 * </ul>
 	 * <p>
-	 * This method simply constructs a Vec2f from the provided arguments and calls the {@link Vector2} version of the solveForTarget method.
-	 * By making this available, the user does not need to use our custom {@link Vector2} class in their application.
+	 * This method simply constructs a Vec2f from the provided arguments and calls the {@link
+	 * Vector2} version of the solveForTarget method. By making this available, the user does not
+	 * need to use our custom {@link Vector2} class in their application.
 	 *
 	 * @param newTarget The target location to solve this IK chain for.
 	 * @return The distance between the end effector and the target for our best solution
@@ -1189,7 +1234,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 	 * <li>We grind to a halt (i.e. low iteration change compared to previous solution).</li>
 	 * </ul>
 	 * <p>
-	 * The solution may NOT change we cannot improve upon the calculated distance between the new target location and the existing solution.
+	 * The solution may NOT change we cannot improve upon the calculated distance between the new
+	 * target location and the existing solution.
 	 *
 	 * @param targetX (float) The x location of the target.
 	 * @param targetY (float) The y location of the target.
@@ -1213,15 +1259,17 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 
 		cloneChainVector(tmpStartSolution);
 
-		// If the base location of a chain hasn't moved then we may opt to keep the current solution if our 
-		// best new solution is worse...
+		// If the base location of a chain hasn't moved then we may opt to keep the current solution
+		// if our best new solution is worse...
 		if(lastBaseLocation.epsilonEquals(baseLocation, 0.001f)) {
 			startingDistance = chain.get(chain.size - 1).getEndLocation().dst(targetX, targetY);
-		} else { // Base has changed? Then we have little choice but to recalc the solution and take that new solution.
+		} else { // Base has changed? Then we have little choice but to recalc the solution and take
+				 // that new solution.
 			startingDistance = Float.MAX_VALUE;
 		}
 
-		// We'll keep track of our best solve distance, starting it at a huge value which will be beaten on first attempt			
+		// We'll keep track of our best solve distance, starting it at a huge value which will be
+		// beaten on first attempt
 		float bestSolveDistance = Float.MAX_VALUE;
 		float lastPassSolveDistance = Float.MAX_VALUE;
 
@@ -1231,8 +1279,9 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 			// Solve the chain for this target
 			solveDistance = solveIK(targetX, targetY);
 
-			// Did we solve it for distance? If so, update our best distance and best solution, and also
-			// update our last pass solve distance. Note: We will ALWAYS beat our last solve distance on the first run. 
+			// Did we solve it for distance? If so, update our best distance and best solution, and
+			// also update our last pass solve distance. Note: We will ALWAYS beat our last solve
+			// distance on the first run.
 			if(solveDistance < bestSolveDistance) {
 				bestSolveDistance = solveDistance;
 				cloneChainVector(tmpBestSolution);
@@ -1253,7 +1302,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 			lastPassSolveDistance = solveDistance;
 		}
 
-		// Did we get a solution that's better than the starting solution's to the new target location?
+		// Did we get a solution that's better than the starting solution's to the new target
+		// location?
 		if(bestSolveDistance < startingDistance) {
 			// If so, set the newly found solve distance and solution as the best found.
 			currentSolveDistance = bestSolveDistance;
@@ -1265,7 +1315,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 				chain.get(i).set(tmpStartSolution.get(i));
 		}
 
-		// Update our last base and target locations so we know whether we need to solve for this start/end configuration next time
+		// Update our last base and target locations so we know whether we need to solve for this
+		// start/end configuration next time
 		lastBaseLocation.set(baseLocation);
 		lastTargetLocation.set(targetX, targetY);
 
@@ -1325,23 +1376,30 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 		final int prime = 31;
 		int result = 1;
 		result = prime * result + ((baseLocation == null) ? 0 : baseLocation.hashCode());
-		result = prime * result + ((baseboneConstraintType == null) ? 0 : baseboneConstraintType.hashCode());
-		result = prime * result + ((baseboneConstraintUV == null) ? 0 : baseboneConstraintUV.hashCode());
-		result = prime * result + ((baseboneRelativeConstraintUV == null) ? 0 : baseboneRelativeConstraintUV.hashCode());
-		result = prime * result + ((boneConnectionPoint == null) ? 0 : boneConnectionPoint.hashCode());
+		result = prime * result
+				+ ((baseboneConstraintType == null) ? 0 : baseboneConstraintType.hashCode());
+		result = prime * result
+				+ ((baseboneConstraintUV == null) ? 0 : baseboneConstraintUV.hashCode());
+		result = prime * result
+				+ ((baseboneRelativeConstraintUV == null)
+								? 0
+								: baseboneRelativeConstraintUV.hashCode());
+		result = prime * result
+				+ ((boneConnectionPoint == null) ? 0 : boneConnectionPoint.hashCode());
 		result = prime * result + ((chain == null) ? 0 : chain.hashCode());
 		result = prime * result + Float.floatToIntBits(chainLength);
 		result = prime * result + connectedBoneNumber;
 		result = prime * result + connectedChainNumber;
 		result = prime * result + Float.floatToIntBits(currentSolveDistance);
 		result = prime * result + ((embeddedTarget == null) ? 0 : embeddedTarget.hashCode());
-		result = prime * result + (fixedBaseMode ? 1231 : 1237);
+		result = prime * result + (fixedBaseMode ? 1_231 : 1_237);
 		result = prime * result + ((lastBaseLocation == null) ? 0 : lastBaseLocation.hashCode());
-		result = prime * result + ((lastTargetLocation == null) ? 0 : lastTargetLocation.hashCode());
+		result = prime * result
+				+ ((lastTargetLocation == null) ? 0 : lastTargetLocation.hashCode());
 		result = prime * result + maxIterationAttempts;
 		result = prime * result + Float.floatToIntBits(minIterationChange);
 		result = prime * result + Float.floatToIntBits(solveDistanceThreshold);
-		result = prime * result + (useEmbeddedTarget ? 1231 : 1237);
+		result = prime * result + (useEmbeddedTarget ? 1_231 : 1_237);
 		return result;
 	}
 
@@ -1388,7 +1446,8 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 		if(connectedChainNumber != other.connectedChainNumber) {
 			return false;
 		}
-		if(Float.floatToIntBits(currentSolveDistance) != Float.floatToIntBits(other.currentSolveDistance)) {
+		if(Float.floatToIntBits(currentSolveDistance)
+				!= Float.floatToIntBits(other.currentSolveDistance)) {
 			return false;
 		}
 		if(!embeddedTarget.equals(other.embeddedTarget)) {
@@ -1406,10 +1465,12 @@ public class FabrikChain2D implements FabrikChain<FabrikBone2D,
 		if(maxIterationAttempts != other.maxIterationAttempts) {
 			return false;
 		}
-		if(Float.floatToIntBits(minIterationChange) != Float.floatToIntBits(other.minIterationChange)) {
+		if(Float.floatToIntBits(minIterationChange)
+				!= Float.floatToIntBits(other.minIterationChange)) {
 			return false;
 		}
-		if(Float.floatToIntBits(solveDistanceThreshold) != Float.floatToIntBits(other.solveDistanceThreshold)) {
+		if(Float.floatToIntBits(solveDistanceThreshold)
+				!= Float.floatToIntBits(other.solveDistanceThreshold)) {
 			return false;
 		}
 		return useEmbeddedTarget == other.useEmbeddedTarget;

@@ -6,9 +6,9 @@ import com.badlogic.gdx.math.Vector2;
 /**
  * A class to represent a FabrikBone2D object.
  * <p>
- * A FabrikBone2D consists of a start location, an end location and a FabrikJoint2D which can constrain
- * the rotation of the bone with regard to either the previous bone in the same chain or with regard
- * to the direction of a bone in another chain which this bone is connected to.
+ * A FabrikBone2D consists of a start location, an end location and a FabrikJoint2D which can
+ * constrain the rotation of the bone with regard to either the previous bone in the same chain or
+ * with regard to the direction of a bone in another chain which this bone is connected to.
  *
  * @author Al Lansley
  * @version 0.9.2 - 19/06/2019
@@ -19,9 +19,8 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	 * mJoint	The joint attached to this FabrikBone2D.
 	 * <p>
 	 * Each bone has a single FabrikJoint2D which controls the angle to which the bone is
-	 * constrained with regard to the previous (i.e. earlier / closer to the base) bone in its chain.
-	 * <p>
-	 * By default, a joint is not constrained (that is, it is free to rotate up to 180
+	 * constrained with regard to the previous (i.e. earlier / closer to the base) bone in its
+	 * chain. <p> By default, a joint is not constrained (that is, it is free to rotate up to 180
 	 * degrees in a clockwise or anticlockwise direction), however a joint may be
 	 * constrained by specifying constraint angles via the
 	 * {@link #setClockwiseConstraintDegs(float)} and {@link #setAnticlockwiseConstraintDegs(float)}
@@ -60,8 +59,8 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	 * when it is calculated as the distance between the {@link #startLoc} and {@link #endLoc}
 	 * of a bone.
 	 * <p>
-	 * Attempting to set a bone length of less than zero, either explicitly or implicitly, will result
-	 * in an IllegalArgumentException or
+	 * Attempting to set a bone length of less than zero, either explicitly or implicitly, will
+	 * result in an IllegalArgumentException or
 	 */
 	private float length;
 
@@ -72,17 +71,14 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 
 	private final Vector2 tmpVec2UV = new Vector2();
 
-
 	FabrikBone2D() {}
 
 	/**
-	 * Constructor to create a new FabrikBone2D from a start and end location as provided by a pair of Vec2fs.
-	 * <p>
-	 * The {@link #length} property is calculated and set from the provided locations. All other properties
-	 * are set to their default values.
-	 * <p>
-	 * Instantiating a FabrikBone2D with the exact same start and end location, and hence a length of zero,
-	 * may result in undefined behaviour.
+	 * Constructor to create a new FabrikBone2D from a start and end location as provided by a pair
+	 * of Vec2fs. <p> The {@link #length} property is calculated and set from the provided
+	 * locations. All other properties are set to their default values. <p> Instantiating a
+	 * FabrikBone2D with the exact same start and end location, and hence a length of zero, may
+	 * result in undefined behaviour.
 	 *
 	 * @param startLocation The start location of the bone in world space.
 	 * @param endLocation   The end location of the bone in world space.
@@ -94,13 +90,11 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	}
 
 	/**
-	 * Constructor to create a new FabrikBone2D from a start and end location as provided by a four floats.
-	 * <p>
-	 * The {@link #length} property is calculated and set from the provided locations. All other properties
-	 * are set to their default values.
-	 * <p>
-	 * Instantiating a FabrikBone2D with the exact same start and end location, and hence a length of zero,
-	 * may result in undefined behaviour.
+	 * Constructor to create a new FabrikBone2D from a start and end location as provided by a four
+	 * floats. <p> The {@link #length} property is calculated and set from the provided locations.
+	 * All other properties are set to their default values. <p> Instantiating a FabrikBone2D with
+	 * the exact same start and end location, and hence a length of zero, may result in undefined
+	 * behaviour.
 	 *
 	 * @param startX The horizontal start location of the bone in world space.
 	 * @param startY The vertical   start location of the bone in world space.
@@ -114,14 +108,12 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	}
 
 	/**
-	 * Constructor to create a new FabrikBone2D from a start location, a direction unit vector and a length.
-	 * <p>
-	 * A normalised version of the direction unit vector is used to calculate the end location.
-	 * <p>
-	 * If the provided direction unit vector is zero then an IllegalArgumentException is thrown.
-	 * If the provided length argument is less than zero then an IllegalArgumentException is thrown.
-	 * <p>
-	 * Instantiating a FabrikBone3D with a length of precisely zero may result in undefined behaviour.
+	 * Constructor to create a new FabrikBone2D from a start location, a direction unit vector and a
+	 * length. <p> A normalised version of the direction unit vector is used to calculate the end
+	 * location. <p> If the provided direction unit vector is zero then an IllegalArgumentException
+	 * is thrown. If the provided length argument is less than zero then an IllegalArgumentException
+	 * is thrown. <p> Instantiating a FabrikBone3D with a length of precisely zero may result in
+	 * undefined behaviour.
 	 *
 	 * @param startLocation The start location of the bone in world-space.
 	 * @param directionUV   The direction unit vector of the bone in world-space.
@@ -137,26 +129,25 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 		startLoc.set(startLocation);
 		endLoc.set(startLoc).mulAdd(directionUV.nor(), length);
 
-		// Set the bone length via the setLength method rather than directly on the mLength property so that validation is performed
+		// Set the bone length via the setLength method rather than directly on the mLength property
+		// so that validation is performed
 		setLength(length);
 	}
 
 	/**
-	 * Constructor to create a new FabrikBone2D from a start location, a direction unit vector, a length and
-	 * a pair of constraint angles specified in degrees.
-	 * <p>
-	 * The clockwise and anticlockwise constraint angles can be considered to be relative to the previous bone
-	 * in the chain which this bone exists in UNLESS the bone is a basebone (i.e. the first bone in a chain)
-	 * in which case, the constraint angles can optionally be made relative to either a world-space direction,
-	 * the direction of the bone to which this bone may be connected, or to a direction relative to the coordinate
-	 * space of the bone to which this bone may be connected.
+	 * Constructor to create a new FabrikBone2D from a start location, a direction unit vector, a
+	 * length and a pair of constraint angles specified in degrees. <p> The clockwise and
+	 * anticlockwise constraint angles can be considered to be relative to the previous bone in the
+	 * chain which this bone exists in UNLESS the bone is a basebone (i.e. the first bone in a
+	 * chain) in which case, the constraint angles can optionally be made relative to either a
+	 * world-space direction, the direction of the bone to which this bone may be connected, or to a
+	 * direction relative to the coordinate space of the bone to which this bone may be connected.
 	 * <p>
 	 * If the direction unit vector argument is zero then an IllegalArgumentException is thrown.
 	 * If the length argument is less than zero then an IllegalArgumentException is thrown.
-	 * If either the clockwise or anticlockwise constraint angles are outside of the range 0.0f degrees
-	 * to 180.0f degrees then an IllegalArgumentException is thrown.
-	 * <p>
-	 * Instantiating a FabrikBone3D with a length of precisely zero may result in undefined behaviour.
+	 * If either the clockwise or anticlockwise constraint angles are outside of the range 0.0f
+	 * degrees to 180.0f degrees then an IllegalArgumentException is thrown. <p> Instantiating a
+	 * FabrikBone3D with a length of precisely zero may result in undefined behaviour.
 	 *
 	 * @param startLocation     The start location of the bone in world-space.
 	 * @param directionUV       The direction unit vector of the bone in world-space.
@@ -166,10 +157,10 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	 * @see FabrikChain2D.BaseboneConstraintType2D
 	 */
 	public FabrikBone2D(Vector2 startLocation,
-	                    Vector2 directionUV,
-	                    float length,
-	                    float cwConstraintDegs,
-	                    float acwConstraintDegs) {
+			Vector2 directionUV,
+			float length,
+			float cwConstraintDegs,
+			float acwConstraintDegs) {
 		// Set up as per previous constructor - IllegalArgumentExceptions will be thrown for invalid
 		// directions or lengths
 		this(startLocation, directionUV, length);
@@ -259,7 +250,8 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	 * <p>
 	 * The valid range of constraint angle is 0.0f degrees to 180.0f degrees inclusive.
 	 * <p>
-	 * If a constraint angle outside of this range is provided then an IllegalArgumentException is thrown.
+	 * If a constraint angle outside of this range is provided then an IllegalArgumentException is
+	 * thrown.
 	 *
 	 * @param angleDegs The anticlockwise constraint angle specified in degrees.
 	 */
@@ -279,7 +271,8 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	/**
 	 * Get the direction unit vector between the start location and end location of this bone.
 	 * <p>
-	 * If the opposite (i.e. end to start) location is required then you can simply negate the provided direction.
+	 * If the opposite (i.e. end to start) location is required then you can simply negate the
+	 * provided direction.
 	 *
 	 * @return The direction unit vector of this bone.
 	 */
@@ -323,9 +316,11 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 	/**
 	 * Set the coordinate system to use for any constraints applied to the joint of this bone.
 	 *
-	 * @param coordSystem The coordinate system to use for any constraints applied to the joint of this bone.
+	 * @param coordSystem The coordinate system to use for any constraints applied to the joint of
+	 *         this bone.
 	 */
-	public void setJointConstraintCoordinateSystem(FabrikJoint2D.ConstraintCoordinateSystem coordSystem) {
+	public void setJointConstraintCoordinateSystem(FabrikJoint2D.ConstraintCoordinateSystem
+					coordSystem) {
 		this.joint.setConstraintCoordinateSystem(coordSystem);
 	}
 
@@ -397,8 +392,7 @@ public class FabrikBone2D implements FabrikBone<Vector2, FabrikJoint2D> {
 			return false;
 		}
 		FabrikBone2D other = (FabrikBone2D)obj;
-		return endLoc.equals(other.endLoc)
-				&& joint.equals(other.joint)
+		return endLoc.equals(other.endLoc) && joint.equals(other.joint)
 				&& Float.floatToIntBits(length) == Float.floatToIntBits(other.length)
 				&& startLoc.equals(other.startLoc);
 	}
